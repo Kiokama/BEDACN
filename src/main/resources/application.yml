@@ -1,0 +1,51 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /
+
+spring:
+  config:
+    import: optional:file:.env[.properties]
+  application:
+    name: momo-sandbox
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://db.ozaiknomajljfqiepels.supabase.co:5432/postgres}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD} # IMPORTANT: Set this in your environment variables
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      data-source-properties:
+        sslmode: ${DB_SSL_MODE:require}
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    hibernate:
+      ddl-auto: update # For dev: create-drop or update. For prod: validate.
+    show-sql: true
+    properties:
+      hibernate:
+        "[format_sql]": true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${SUPABASE_JWT_ISSUER:https://ozaiknomajljfqiepels.supabase.co/auth/v1}
+
+momo:
+  endpoint: "https://test-payment.momo.vn/v2/gateway/api/create"
+  partner-code: "MOMO"
+  access-key: "F8BBA842ECF85"
+  secret-key: "K951B6PE1waDMi640xX08PD3vg6EkVlz"
+  return-url: "http://localhost:8080/momo/return"
+  notify-url: "http://localhost:8080/momo/notify"
+
+app:
+  cors:
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
+logging:
+  level:
+    root: INFO
+    "[com.example.momosandbox]": DEBUG
