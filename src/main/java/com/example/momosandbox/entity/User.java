@@ -12,6 +12,8 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import io.hypersistence.utils.hibernate.type.basic.PostgreSQLEnumType;
+import org.hibernate.annotations.Type;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -35,6 +37,10 @@ public class User {
     @Column(nullable = false, unique = true, length = 255)
     private String email;
 
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Column(length = 255)
+    private String password;
+
     @Column(name = "full_name", nullable = false, length = 150)
     private String fullName;
 
@@ -45,12 +51,14 @@ public class User {
     private String avatarUrl;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
+    @Type(PostgreSQLEnumType.class)
+    @Column(columnDefinition = "user_status", nullable = false, length = 20)
     @Builder.Default
     private Status status = Status.active;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
+    @Type(PostgreSQLEnumType.class)
+    @Column(columnDefinition = "user_role", nullable = false, length = 20)
     @Builder.Default
     private Role role = Role.customer;
 

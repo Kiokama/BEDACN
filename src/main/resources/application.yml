@@ -5,20 +5,22 @@ server:
 
 spring:
   config:
-    import: optional:file:.env[.properties]
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:BE/.env[.properties]
   application:
     name: momo-sandbox
   jackson:
     serialization:
       write-dates-as-timestamps: false
-    datasource:
-      url: ${SUPABASE_DB_URL}
-      username: ${SUPABASE_DB_USERNAME}
-      password: ${SUPABASE_DB_PASSWORD}
-      driver-class-name: org.postgresql.Driver
-      hikari:
-        data-source-properties:
-          sslmode: ${SUPABASE_DB_SSL_MODE:require}
+  datasource:
+    url: ${SUPABASE_DB_URL}
+    username: ${SUPABASE_DB_USERNAME}
+    password: ${SUPABASE_DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      data-source-properties:
+        sslmode: ${SUPABASE_DB_SSL_MODE:require}
   jpa:
     database-platform: org.hibernate.dialect.PostgreSQLDialect
     hibernate:
