@@ -13,8 +13,10 @@ import org.springframework.web.client.RestTemplate;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 
 @Service
 public class MomoService {
@@ -42,14 +44,73 @@ public class MomoService {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public MomoResponse createPayment(MomoRequest req) {
+        return createPaymentInternal(req.getOrderId(), req.getRequestId(), req.getAmount(), req.getOrderInfo(),
+                req.getAutoCapture());
+    }
+
+    /** Used by internal APIs (bookings/payments flow). */
+    public MomoResponse createPayment(String orderId, String requestId, long amount, String orderInfo) {
+        return createPaymentInternal(orderId, requestId, amount, orderInfo, "true");
+    }
+
+    /**
+     * Verify MoMo callback signature for returnUrl/IPN.
+     * raw signature order (MoMo docs):
+     * accessKey, amount, extraData, message, orderId, orderInfo, orderType,
+     * partnerCode, payType,
+     * requestId, responseTime, resultCode, transId
+     */
+    public boolean verifyCallbackSignature(Map<String, String> params, String providedSignature) {
+        if (providedSignature == null || providedSignature.isBlank()) {
+            return false;
+        }
+
+        String raw = buildCallbackRawSignature(params);
         try {
-            String requestId = req.getRequestId();
-            String orderId = req.getOrderId();
-            String amount = String.valueOf(req.getAmount());
-            String orderInfo = req.getOrderInfo();
+            String expected = hmacSHA256(raw, secretKey);
+            return providedSignature.trim().equalsIgnoreCase(expected);
+        } catch (Exception e) {
+            logger.warn("Failed to verify MoMo signature: {}", e.getMessage());
+            return false;
+        }
+    }
+
+    private String buildCallbackRawSignature(Map<String, String> params) {
+        Map<String, String> p = params == null ? Map.of() : params;
+
+        String amount = Objects.toString(p.get("amount"), "");
+        String extraData = Objects.toString(p.get("extraData"), "");
+        String message = Objects.toString(p.get("message"), "");
+        String orderId = Objects.toString(p.get("orderId"), "");
+        String orderInfo = Objects.toString(p.get("orderInfo"), "");
+        String orderType = Objects.toString(p.get("orderType"), "");
+        String payType = Objects.toString(p.get("payType"), "");
+        String requestId = Objects.toString(p.get("requestId"), "");
+        String responseTime = Objects.toString(p.get("responseTime"), "");
+        String resultCode = Objects.toString(p.get("resultCode"), "");
+        String transId = Objects.toString(p.get("transId"), "");
+
+        return "accessKey=" + accessKey +
+                "&amount=" + amount +
+                "&extraData=" + extraData +
+                "&message=" + message +
+                "&orderId=" + orderId +
+                "&orderInfo=" + orderInfo +
+                "&orderType=" + orderType +
+                "&partnerCode=" + partnerCode +
+                "&payType=" + payType +
+                "&requestId=" + requestId +
+                "&responseTime=" + responseTime +
+                "&resultCode=" + resultCode +
+                "&transId=" + transId;
+    }
+
+    private MomoResponse createPaymentInternal(String orderId, String requestId, long amountValue, String orderInfo,
+            String autoCapture) {
+        try {
+            String amount = String.valueOf(amountValue);
             String requestType = "captureWallet";
             String extraData = "";
-            String autoCapture = req.getAutoCapture();
 
             // Tạo raw signature theo thứ tự của MoMo
             String rawSignature = "accessKey=" + accessKey +
@@ -69,7 +130,7 @@ public class MomoService {
             logger.info("Signature: {}", signature);
 
             // Tạo request body
-            Map<String, Object> body = new HashMap<>();
+            Map<String, Object> body = new LinkedHashMap<>();
             body.put("partnerCode", partnerCode);
             body.put("accessKey", accessKey);
             body.put("requestId", requestId);
@@ -103,6 +164,7 @@ public class MomoService {
         } catch (Exception ex) {
             logger.error("Lỗi tạo payment: ", ex);
             MomoResponse error = new MomoResponse();
+            error.setResultCode(-1);
             error.setErrorCode(-1);
             error.setMessage("Lỗi tạo payment: " + ex.getMessage());
             return error;

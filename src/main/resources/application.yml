@@ -11,14 +11,14 @@ spring:
   jackson:
     serialization:
       write-dates-as-timestamps: false
-  datasource:
-    url: ${DB_URL:jdbc:postgresql://db.ozaiknomajljfqiepels.supabase.co:5432/postgres}
-    username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD} # IMPORTANT: Set this in your environment variables
-    driver-class-name: org.postgresql.Driver
-    hikari:
-      data-source-properties:
-        sslmode: ${DB_SSL_MODE:require}
+    datasource:
+      url: ${SUPABASE_DB_URL}
+      username: ${SUPABASE_DB_USERNAME}
+      password: ${SUPABASE_DB_PASSWORD}
+      driver-class-name: org.postgresql.Driver
+      hikari:
+        data-source-properties:
+          sslmode: ${SUPABASE_DB_SSL_MODE:require}
   jpa:
     database-platform: org.hibernate.dialect.PostgreSQLDialect
     hibernate:
@@ -26,7 +26,7 @@ spring:
     show-sql: true
     properties:
       hibernate:
-        "[format_sql]": true
+        format_sql: true
   security:
     oauth2:
       resourceserver:
@@ -38,14 +38,16 @@ momo:
   partner-code: "MOMO"
   access-key: "F8BBA842ECF85"
   secret-key: "K951B6PE1waDMi640xX08PD3vg6EkVlz"
-  return-url: "http://localhost:8080/momo/return"
-  notify-url: "http://localhost:8080/momo/notify"
+  return-url: "http://localhost:8080/api/payments/momo/return"
+  notify-url: "http://localhost:8080/api/payments/momo/ipn"
 
 app:
   cors:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  frontend:
+    base-url: ${APP_FRONTEND_BASE_URL:http://localhost:5173}
 
 logging:
   level:
     root: INFO
-    "[com.example.momosandbox]": DEBUG
+    com.example.momosandbox: DEBUG
