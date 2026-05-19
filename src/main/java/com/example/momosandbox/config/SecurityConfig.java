@@ -30,6 +30,9 @@ public class SecurityConfig {
         @Value("${app.jwt.secret:defaultSecretKeyWhichIsVeryLongAndSecureForLocalAuth1234!@#}")
         private String jwtSecret;
 
+        @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri:https://ozaiknomajljfqiepels.supabase.co/auth/v1}")
+        private String supabaseIssuer;
+
         @Bean
         public PasswordEncoder passwordEncoder() {
                 return new BCryptPasswordEncoder();
@@ -37,9 +40,37 @@ public class SecurityConfig {
 
         @Bean
         public JwtDecoder jwtDecoder() {
-                return NimbusJwtDecoder.withSecretKey(
+                JwtDecoder localDecoder = NimbusJwtDecoder.withSecretKey(
                         new SecretKeySpec(jwtSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256")
                 ).build();
+
+                return new JwtDecoder() {
+                        private JwtDecoder supabaseDecoder;
+
+                        private synchronized JwtDecoder getSupabaseDecoder() {
+                                if (supabaseDecoder == null) {
+                                        supabaseDecoder = NimbusJwtDecoder.withIssuerLocation(supabaseIssuer).build();
+                                }
+                                return supabaseDecoder;
+                        }
+
+                        @Override
+                        public org.springframework.security.oauth2.jwt.Jwt decode(String token) throws org.springframework.security.oauth2.jwt.JwtException {
+                                try {
+                                        String[] parts = token.split("\\.");
+                                        if (parts.length >= 2) {
+                                                String payload = new String(java.util.Base64.getUrlDecoder().decode(parts[1]), StandardCharsets.UTF_8);
+                                                if (payload.contains("\"iss\":\"" + supabaseIssuer + "\"") 
+                                                        || payload.contains("\"iss\": \"" + supabaseIssuer + "\"")) {
+                                                        return getSupabaseDecoder().decode(token);
+                                                }
+                                        }
+                                } catch (Exception e) {
+                                        // fallback to localDecoder
+                                }
+                                return localDecoder.decode(token);
+                        }
+                };
         }
 
         @Bean
@@ -53,7 +84,9 @@ public class SecurityConfig {
                                                                 new AntPathRequestMatcher("/api/health"),
                                                                 new AntPathRequestMatcher("/api/payments/momo/ipn"),
                                                                 new AntPathRequestMatcher("/api/payments/momo/return"),
-                                                                new AntPathRequestMatcher("/api/auth/**"),
+                                                                new AntPathRequestMatcher("/api/auth/register"),
+                                                                new AntPathRequestMatcher("/api/auth/login"),
+                                                                new AntPathRequestMatcher("/api/auth/refresh"),
                                                                 new AntPathRequestMatcher("/h2-console/**"),
                                                                 new AntPathRequestMatcher("/error"))
                                                 .permitAll()

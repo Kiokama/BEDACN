@@ -25,6 +25,6 @@ public class RegisterRequest {
     @Size(min = 2, max = 150, message = "Họ và tên từ 2 đến 150 ký tự")
     private String fullName;
 
-    @Pattern(regexp = "^(0[3|5|7|8|9])+([0-9]{8})$", message = "Số điện thoại không hợp lệ")
+    @Pattern(regexp = "^$|^(0[3|5|7|8|9])+([0-9]{8})$", message = "Số điện thoại không hợp lệ")
     private String phone;
 }

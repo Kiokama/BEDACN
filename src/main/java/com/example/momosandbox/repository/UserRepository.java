@@ -11,4 +11,8 @@ import java.util.UUID;
 public interface UserRepository extends JpaRepository<User, UUID> {
     Optional<User> findByEmail(String email);
     boolean existsByEmail(String email);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query(value = "UPDATE users SET id = :newId WHERE id = :oldId", nativeQuery = true)
+    void updateUserId(@org.springframework.data.repository.query.Param("oldId") UUID oldId, @org.springframework.data.repository.query.Param("newId") UUID newId);
 }

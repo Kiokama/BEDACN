@@ -57,6 +57,63 @@ public class AuthService {
         return createAuthResponse(user, "Đăng nhập thành công.");
     }
 
+    @org.springframework.transaction.annotation.Transactional
+    public User syncGoogleUser(org.springframework.security.oauth2.jwt.Jwt jwt) {
+        String email = jwt.getClaimAsString("email");
+        if (email == null || email.isBlank()) {
+            throw new IllegalArgumentException("JWT không chứa email hợp lệ");
+        }
+
+        String userIdStr = jwt.getSubject();
+        UUID supabaseId;
+        try {
+            supabaseId = UUID.fromString(userIdStr);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("JWT subject không hợp lệ (phải là UUID)");
+        }
+
+        java.util.Map<String, Object> userMetadata = jwt.getClaimAsMap("user_metadata");
+        String fullName = "";
+        String avatarUrl = "";
+        if (userMetadata != null) {
+            fullName = (String) userMetadata.get("full_name");
+            avatarUrl = (String) userMetadata.get("avatar_url");
+        }
+        if (fullName == null || fullName.isBlank()) {
+            fullName = jwt.getClaimAsString("name");
+        }
+        if (fullName == null || fullName.isBlank()) {
+            fullName = email.split("@")[0];
+        }
+
+        User user = userRepository.findById(supabaseId).orElse(null);
+        if (user == null) {
+            User existingUser = userRepository.findByEmail(email).orElse(null);
+            if (existingUser != null) {
+                userRepository.updateUserId(existingUser.getId(), supabaseId);
+                user = userRepository.findById(supabaseId).orElse(null);
+            }
+        }
+
+        if (user == null) {
+            user = User.builder()
+                    .id(supabaseId)
+                    .email(email)
+                    .fullName(fullName)
+                    .avatarUrl(avatarUrl != null && !avatarUrl.isBlank() ? avatarUrl : "")
+                    .role(User.Role.customer)
+                    .status(User.Status.active)
+                    .build();
+        } else {
+            user.setFullName(fullName);
+            if (avatarUrl != null && !avatarUrl.isBlank()) {
+                user.setAvatarUrl(avatarUrl);
+            }
+        }
+
+        return userRepository.save(user);
+    }
+
     private AuthResponse createAuthResponse(User user, String message) {
         String accessToken = jwtUtil.generateAccessToken(user);
         String refreshToken = jwtUtil.generateRefreshToken(user);

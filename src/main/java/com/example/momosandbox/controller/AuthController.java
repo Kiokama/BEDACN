@@ -64,4 +64,17 @@ public class AuthController {
             ));
         }
     }
+
+    @PostMapping("/sync")
+    public ResponseEntity<?> sync(@org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.jwt.Jwt jwt) {
+        try {
+            com.example.momosandbox.entity.User user = authService.syncGoogleUser(jwt);
+            return ResponseEntity.ok(user);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
+                    "error", "bad_request",
+                    "message", e.getMessage()
+            ));
+        }
+    }
 }
