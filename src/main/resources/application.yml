@@ -26,9 +26,14 @@ spring:
     hibernate:
       ddl-auto: update # For dev: create-drop or update. For prod: validate.
     show-sql: true
+    defer-datasource-initialization: true
     properties:
       hibernate:
         format_sql: true
+  sql:
+    init:
+      mode: always
+      encoding: UTF-8
   security:
     oauth2:
       resourceserver:

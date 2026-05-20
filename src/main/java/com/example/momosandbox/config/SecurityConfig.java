@@ -41,8 +41,8 @@ public class SecurityConfig {
         @Bean
         public JwtDecoder jwtDecoder() {
                 JwtDecoder localDecoder = NimbusJwtDecoder.withSecretKey(
-                        new SecretKeySpec(jwtSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256")
-                ).build();
+                        new SecretKeySpec(jwtSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA384")
+                ).macAlgorithm(org.springframework.security.oauth2.jose.jws.MacAlgorithm.HS384).build();
 
                 return new JwtDecoder() {
                         private JwtDecoder supabaseDecoder;
